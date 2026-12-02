@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI SiteForge - Full-Stack AI Website Builder</title>
+
+  <link rel="icon" type="image/svg+xml" href="./logo.svg" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AI SiteForge - AI Website Builder with MCP & BYOK" />
+  <meta property="og:description" content="Apne idea se website banayein, MCP plugins chalayein, draft auto-save karein aur kisi bhi phone se access karein." />
+  <meta property="og:image" content="./logo.svg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:image" content="./logo.svg" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Top Navbar -->
+  <header class="border-b border-slate-800 px-4 py-3 flex flex-wrap items-center justify-between gap-2 bg-slate-900">
+    <div class="flex items-center gap-3">
+      <img src="./logo.svg" alt="AI SiteForge Main Logo"
+           class="w-11 h-11 rounded-xl object-cover border border-amber-400/60 bg-slate-950" />
+      <div>
+        <h1 class="text-sm md:text-base font-bold text-amber-400 leading-tight">AI SiteForge</h1>
+        <p id="saveStatus" class="text-[11px] text-emerald-400">Local draft ready • server.js connected</p>
+      </div>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <span id="userBadge" class="text-xs px-2.5 py-1.5 rounded-lg bg-slate-800 text-slate-300">
+        Guest Mode
+      </span>
+      <button id="authBtn" onclick="handleAuthClick()" class="px-3 py-1.5 text-xs bg-white text-slate-950 font-semibold rounded-lg hover:bg-slate-200">
+        Sign in with Google
+      </button>
+      <button onclick="openSettings()" class="px-3 py-1.5 text-xs bg-slate-800 hover:bg-slate-700 rounded-lg">
+        API Key
+      </button>
+      <button onclick="syncNow(true)" class="px-3 py-1.5 text-xs bg-sky-500/20 text-sky-300 border border-sky-500/40 hover:bg-sky-500/30 rounded-lg">
+        Sync DB
+      </button>
+      <button onclick="publishSite()" class="px-3.5 py-1.5 text-xs bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg">
+        Publish
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 p-4">
+
+    <!-- Left Column -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- Prompt & User Photo Upload -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <label class="block text-xs text-slate-300 mb-1">Project Title</label>
+        <input id="siteTitle" type="text" value="Mera Naya Website Project"
+          oninput="onDraftChange()"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm mb-3 focus:outline-none focus:border-amber-400" />
+
+        <label class="block text-xs text-slate-300 mb-1">Website Prompt</label>
+        <textarea id="promptInput" rows="2"
+          placeholder="उदाहरण: डार्क और येलो थीम वाली गेमिंग या क्रिएटिव स्टूडियो वेबसाइट..."
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs focus:outline-none focus:border-amber-400"></textarea>
+
+        <div class="mt-3">
+          <label class="block text-xs text-slate-300 mb-1">User Photo / Banner Upload (Optional)</label>
+          <input type="file" accept="image/*" onchange="handleImageUpload(event)"
+            class="w-full text-xs text-slate-300 file:mr-2 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-slate-800 file:text-amber-400" />
+        </div>
+
+        <div class="mt-3 flex gap-2">
+          <button id="genBtn" onclick="generateWebsite()"
+            class="flex-1 py-2 bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold rounded-lg text-xs">
+            Generate Website
+          </button>
+          <button onclick="startNewDraft()"
+            class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs">
+            New Draft
+          </button>
+          <button onclick="downloadCode()"
+            class="px-3 py-2 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs">
+            .html
+          </button>
+        </div>
+      </div>
+
+      <!-- MCP Plugins & Server Bridge -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold text-sky-400 uppercase tracking-wider">MCP Plugins & Backend Proxy</h2>
+          <span id="byokBadge" class="text-[11px] text-slate-400">Smart Local Engine</span>
+        </div>
+
+        <div class="flex gap-2 mb-2.5">
+          <input id="mcpServerUrl" type="text" placeholder="MCP Server URL (via /api/mcp proxy)"
+            onchange="saveLocalPreferences()"
+            class="flex-1 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:border-sky-400" />
+          <button onclick="runMcpAction()"
+            class="px-3 py-1.5 bg-sky-500 text-slate-950 font-bold rounded-lg text-xs hover:bg-sky-400">
+            Run MCP
+          </button>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 text-xs mb-2.5">
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input type="checkbox" id="mcpPluginSeo" checked onchange="saveLocalPreferences()" class="accent-sky-400" />
+            <span>MCP: SEO & OG Meta</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input type="checkbox" id="mcpPluginSections" checked onchange="saveLocalPreferences()" class="accent-sky-400" />
+            <span>MCP: Hero + Cards UI</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input type="checkbox" id="mcpPluginContact" onchange="saveLocalPreferences()" class="accent-sky-400" />
+            <span>MCP: Contact Form</span>
+          </label>
+          <label class="flex items-center gap-2 bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1.5 cursor-pointer">
+            <input type="checkbox" id="mcpPluginBridge" checked onchange="saveLocalPreferences()" class="accent-sky-400" />
+            <span>MCP: /api/mcp Proxy</span>
+          </label>
+        </div>
+
+        <div id="mcpOutputLog" class="bg-slate-950 border border-slate-800 rounded-lg p-2 text-[11px] font-mono text-sky-300 max-h-24 overflow-y-auto">
+          MCP Ready: Active plugins aur /api/mcp backend proxy taiyar hai.
+        </div>
+      </div>
+
+      <!-- Saved Drafts / Sites -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4">
+        <div class="flex items-center justify-between mb-2">
+          <h2 class="text-xs font-bold text-amber-400 uppercase tracking-wider">My Saved Drafts & Sites</h2>
+          <button onclick="refreshCloudProjects()" class="text-[11px] text-sky-400 hover:underline">Refresh</button>
+        </div>
+        <div id="savedProjectsList" class="max-h-36 overflow-y-auto space-y-2">
+          <p class="text-xs text-slate-400">Google se login karne par aapke purane projects yahan dikhenge.</p>
+        </div>
+      </div>
+
+      <!-- HTML Code Box -->
+      <div class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex-1 flex flex-col">
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs text-slate-400">Generated / Editable HTML</span>
+          <button onclick="copyCode()" class="text-[11px] text-amber-400 hover:underline">Copy Code</button>
+        </div>
+        <textarea id="codeEditor" rows="8" oninput="onDraftChange()"
+          class="w-full flex-1 bg-slate-950 border border-slate-800 rounded-lg p-2.5 font-mono text-xs text-emerald-300 focus:outline-none"></textarea>
+      </div>
+    </section>
+
+    <!-- Right Column: Live Preview -->
+    <section class="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-xl overflow-hidden flex flex-col min-h-[480px]">
+      <div class="bg-slate-800/80 px-4 py-2 text-xs text-slate-300 flex items-center justify-between">
+        <span>Live Preview</span>
+        <span id="statusTag" class="text-amber-300">Status: Draft</span>
+      </div>
+      <iframe id="previewFrame" class="w-full flex-1 bg-white"></iframe>
+    </section>
+  </main>
+
+  <!-- Settings Modal (BYOK API Key) -->
+  <div id="settingsModal" class="fixed inset-0 bg-black/75 hidden items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-5 space-y-3">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-amber-400">AI API Key Settings (BYOK)</h3>
+        <button onclick="closeSettings()" class="text-slate-400 hover:text-white text-sm">✕</button>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">Provider</label>
+        <select id="byokProvider" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs">
+          <option value="gemini">Google Gemini API</option>
+          <option value="openai">OpenAI / Compatible API</option>
+        </select>
+      </div>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">API Key (Local Browser Storage)</label>
+        <input id="byokKey" type="password" placeholder="Apni API key yahan dalein..."
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div>
+        <label class="block text-xs text-slate-300 mb-1">Model Name / Custom Endpoint (Optional)</label>
+        <input id="byokModel" type="text" placeholder="e.g. gemini-2.5-flash या gpt-4o-mini"
+          class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs" />
+      </div>
+      <div class="flex justify-end gap-2 pt-2">
+        <button onclick="closeSettings()" class="px-3 py-1.5 text-xs bg-slate-800 rounded-lg">Cancel</button>
+        <button onclick="saveByokSettings()" class="px-4 py-1.5 text-xs bg-amber-500 text-slate-950 font-bold rounded-lg">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+    const SUPABASE_URL = "https://uifbjhcatglmryirhian.supabase.co";
+    const SUPABASE_KEY = "sb_publishable_DVVo831h8IAanMPsHGR_kg_t15J-0LB";
+    const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    const LOCAL_DRAFT_KEY = "siteforge_active_draft_v4";
+    const LOCAL_PREFS_KEY = "siteforge_prefs_v4";
+
+    let currentUser = null;
+    let currentProjectId = "draft_" + Date.now();
+    let currentStatus = "draft";
+    let heroImageUrl = "./logo.svg";
+    let idleSyncTimer = null;
+
+    function getActiveMcpPlugins() {
+      return {
+        seo: document.getElementById("mcpPluginSeo").checked,
+        sections: document.getElementById("mcpPluginSections").checked,
+        contact: document.getElementById("mcpPluginContact").checked,
+        bridge: document.getElementById("mcpPluginBridge").checked,
+        serverUrl: document.getElementById("mcpServerUrl").value.trim()
+      };
+    }
+
+    function buildHtmlTemplate(title, promptDesc, imgSrc, status) {
+      const mcp = getActiveMcpPlugins();
+      const seoMeta = mcp.seo
+        ? `<meta name="description" content="${(promptDesc || title).replace(/"/g, "&quot;")}" />
+  <meta property="og:title" content="${title.replace(/"/g, "&quot;")}" />`
+        : "";
+
+      const cardsSection = mcp.sections
+        ? `<section class="max-w-5xl mx-auto px-6 pb-12 grid md:grid-cols-3 gap-4">
+    <div class="p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+      <h3 class="font-bold text-amber-400 mb-1">Fast & Responsive</h3>
+      <p class="text-xs text-zinc-400">Mobile aur desktop dono screens ke liye ready layout.</p>
+    </div>
+    <div class="p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+      <h3 class="font-bold text-sky-400 mb-1">MCP Enabled</h3>
+      <p class="text-xs text-zinc-400">Active plugins se extra blocks aur metadata jode gaye.</p>
+    </div>
+    <div class="p-5 rounded-xl bg-zinc-900 border border-zinc-800">
+      <h3 class="font-bold text-emerald-400 mb-1">Custom Photo</h3>
+      <p class="text-xs text-zinc-400">Apni photo upload karein ya built-in logo/banner rakhein.</p>
+    </div>
+  </section>`
+        : "";
+
+      const contactSection = mcp.contact
+        ? `<section class="max-w-3xl mx-auto px-6 pb-14">
+    <form onsubmit="event.preventDefault(); alert('Message sent!');" class="p-6 rounded-2xl bg-zinc-900 border border-zinc-800 space-y-3">
+      <h3 class="font-bold text-lg text-amber-400">Contact Us</h3>
+      <input type="text" required placeholder="Aapka Naam" class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-sm" />
+      <textarea rows="3" required placeholder="Aapka message..." class="w-full px-3 py-2 rounded-lg bg-zinc-950 border border-zinc-700 text-sm"></textarea>
+      <button type="submit" class="px-5 py-2 rounded-lg bg-amber-400 text-zinc-950 font-semibold text-sm">Send</button>
+    </form>
+  </section>`
+        : "";
+
+      return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+  ${seoMeta}
+  <script src="https://cdn.tailwindcss.com"><\/script>
+</head>
+<body class="bg-zinc-950 text-zinc-100 font-sans">
+  <nav class="px-6 py-4 border-b border-zinc-800 flex items-center justify-between">
+    <div class="flex items-center gap-2.5">
+      <img src="${imgSrc}" alt="Brand Photo" class="w-8 h-8 rounded-lg object-cover border border-amber-400/50" />
+      <span class="font-bold text-lg text-amber-400">${title}</span>
+    </div>
+    <span class="text-xs px-2.5 py-1 rounded bg-zinc-900 border border-zinc-800">${status.toUpperCase()}</span>
+  </nav>
+  <section class="max-w-5xl mx-auto px-6 py-12 grid md:grid-cols-2 gap-8 items-center">
+    <div>
+      <h1 class="text-3xl md:text-5xl font-extrabold mb-4">${title}</h1>
+      <p class="text-zinc-400 mb-6">${promptDesc || "Built with AI SiteForge. Edit code, run MCP plugins, or upload your own photo anytime."}</p>
+      <a href="#more" class="inline-block px-5 py-2.5 rounded-lg bg-amber-400 text-zinc-950 font-semibold">Explore</a>
+    </div>
+    <img src="${imgSrc}" alt="Site Banner" class="w-full h-64 object-cover rounded-2xl border border-zinc-800 bg-zinc-900" />
+  </section>
+  ${cardsSection}
+  ${contactSection}
+</body>
+</html>`;
+    }
+
+    function updatePreviewAndStatus() {
+      const html = document.getElementById("codeEditor").value;
+      document.getElementById("previewFrame").srcdoc = html;
+      const tag = document.getElementById("statusTag");
+      tag.textContent = currentStatus === "published" ? "Status: Published" : "Status: Draft (Auto-Saved)";
+      tag.className = currentStatus === "published" ? "text-emerald-400 font-semibold" : "text-amber-300";
+    }
+
+    function saveDraftToLocal(needsSync = true) {
+      const payload = {
+        id: currentProjectId,
+        title: document.getElementById("siteTitle").value.trim() || "Untitled Draft",
+        prompt: document.getElementById("promptInput").value.trim(),
+        htmlCode: document.getElementById("codeEditor").value,
+        heroImage: heroImageUrl,
+        status: currentStatus,
+        updatedAt: Date.now(),
+        needsSync
+      };
+      localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(payload));
+      return payload;
+    }
+
+    window.onDraftChange = () => {
+      updatePreviewAndStatus();
+      saveDraftToLocal(true);
+      document.getElementById("saveStatus").textContent = "Saved locally (Draft)";
+
+      clearTimeout(idleSyncTimer);
+      idleSyncTimer = setTimeout(() => {
+        syncNow(false);
+      }, 6000);
+    };
+
+    window.generateWebsite = async () => {
+      const title = document.getElementById("siteTitle").value.trim() || "My Website";
+      const promptDesc = document.getElementById("promptInput").value.trim();
+      const prefs = JSON.parse(localStorage.getItem(LOCAL_PREFS_KEY) || "{}");
+      const genBtn = document.getElementById("genBtn");
+
+      // Agar user ne API Key daali hai to backend /api/generate se asli AI code banwayein
+      if (prefs.apiKey) {
+        genBtn.disabled = true;
+        genBtn.textContent = "Generating with AI...";
+        try {
+          const res = await fetch("/api/generate", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              title,
+              prompt: promptDesc,
+              provider: prefs.provider || "gemini",
+              apiKey: prefs.apiKey,
+              model: prefs.model || "",
+              mcpPlugins: getActiveMcpPlugins()
+            })
+          });
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.error || "AI generation failed");
+          if (data.html) {
+            document.getElementById("codeEditor").value = data.html;
+            window.onDraftChange();
+            return;
+          }
+        } catch (err) {
+          alert("AI Error (falling back to smart template): " + err.message);
+        } finally {
+          genBtn.disabled = false;
+          genBtn.textContent = "Generate Website";
+        }
+      }
+
+      // Smart local template fallback
+      document.getElementById("codeEditor").value = buildHtmlTemplate(title, promptDesc, heroImageUrl, currentStatus);
+      window.onDraftChange();
+    };
+
+    window.handleImageUpload = (event) => {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        heroImageUrl = reader.result;
+        const title = document.getElementById("siteTitle").value.trim() || "My Website";
+        const promptDesc = document.getElementById("promptInput").value.trim();
+        document.getElementById("codeEditor").value = buildHtmlTemplate(title, promptDesc, heroImageUrl, currentStatus);
+        window.onDraftChange();
+      };
+      reader.readAsDataURL(file);
+    };
+
+    window.startNewDraft = () => {
+      currentProjectId = "draft_" + Date.now();
+      currentStatus = "draft";
+      heroImageUrl = "./logo.svg";
+      document.getElementById("siteTitle").value = "Naya Draft Project";
+      document.getElementById("promptInput").value = "";
+      document.getElementById("codeEditor").value = buildHtmlTemplate("Naya Draft Project", "", heroImageUrl, "draft");
+      window.onDraftChange();
+    };
+
+    window.runMcpAction = async () => {
+      const mcp = getActiveMcpPlugins();
+      const logEl = document.getElementById("mcpOutputLog");
+      const activeNames = [
+        mcp.seo ? "SEO+OG" : null,
+        mcp.sections ? "Sections" : null,
+        mcp.contact ? "Contact" : null,
+        mcp.bridge ? "/api/mcp" : null
+      ].filter(Boolean);
+
+      const title = document.getElementById("siteTitle").value.trim() || "My Website";
+      const promptDesc = document.getElementById("promptInput").value.trim();
+      document.getElementById("codeEditor").value = buildHtmlTemplate(title, promptDesc, heroImageUrl, currentStatus);
+      window.onDraftChange();
+
+      let msg = `Applied MCP plugins: [${activeNames.join(", ") || "None"}]`;
+
+      if (mcp.bridge && mcp.serverUrl) {
+        try {
+          const resp = await fetch("/api/mcp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              serverUrl: mcp.serverUrl,
+              method: "tools/list",
+              params: {}
+            })
+          });
+          const data = await resp.json();
+          msg += ` | /api/mcp status ${resp.status}: ${JSON.stringify(data).slice(0, 120)}`;
+        } catch (err) {
+          msg += ` | /api/mcp error: ${err.message}`;
+        }
+      }
+      logEl.textContent = msg;
+    };
+
+    window.publishSite = async () => {
+      currentStatus = "published";
+      saveDraftToLocal(true);
+      updatePreviewAndStatus();
+      await syncNow(true);
+      alert("Website Published ho gayi!");
+    };
+
+    window.syncNow = async (showAlertIfNoUser = false) => {
+      const raw = localStorage.getItem(LOCAL_DRAFT_KEY);
+      if (!raw) return;
+      const draft = JSON.parse(raw);
+
+      if (!currentUser) {
+        if (showAlertIfNoUser) alert("Database mein jama karne ke liye Google se login karein!");
+        document.getElementById("saveStatus").textContent = "Saved locally (Login for DB sync)";
+        return;
+      }
+
+      if (!draft.needsSync && !showAlertIfNoUser) return;
+
+      document.getElementById("saveStatus").textContent = "Syncing to Supabase...";
+      const safeHtmlForDb = draft.htmlCode.length > 250000
+        ? buildHtmlTemplate(draft.title, draft.prompt, "./logo.svg", draft.status)
+        : draft.htmlCode;
+
+      const { error } = await supabase
+        .from("projects")
+        .upsert({
+          id: draft.id,
+          user_id: currentUser.id,
+          title: draft.title,
+          html_code: safeHtmlForDb,
+          status: draft.status,
+          updated_at: new Date().toISOString()
+        });
+
+      if (error) {
+        console.error("Supabase sync error:", error.message);
+        document.getElementById("saveStatus").textContent = "Local saved (DB error)";
+      } else {
+        draft.needsSync = false;
+        localStorage.setItem(LOCAL_DRAFT_KEY, JSON.stringify(draft));
+        document.getElementById("saveStatus").textContent = "Synced to Supabase ✓";
+        await refreshCloudProjects();
+      }
+    };
+
+    window.refreshCloudProjects = async () => {
+      const listEl = document.getElementById("savedProjectsList");
+      if (!currentUser) {
+        listEl.innerHTML = "<p class='text-xs text-slate-400'>Google se login karne par aapke purane projects yahan dikhenge.</p>";
+        return;
+      }
+
+      const { data, error } = await supabase
+        .from("projects")
+        .select("*")
+        .eq("user_id", currentUser.id)
+        .order("updated_at", { ascending: false });
+
+      if (error) {
+        listEl.innerHTML = `<p class='text-xs text-rose-400'>Load error: ${error.message}</p>`;
+        return;
+      }
+
+      if (!data || data.length === 0) {
+        listEl.innerHTML = "<p class='text-xs text-slate-400'>Abhi tak koi project cloud mein nahi hai.</p>";
+        return;
+      }
+
+      listEl.innerHTML = "";
+      data.forEach((proj) => {
+        const item = document.createElement("button");
+        item.className = "w-full text-left p-2.5 rounded-lg bg-slate-950 border border-slate-800 hover:border-amber-400 text-xs block";
+        item.innerHTML = `
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-amber-400 truncate">${proj.title}</span>
+            <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-800 text-slate-300">${proj.status || "draft"}</span>
+          </div>
+          <div class="text-[10px] text-slate-400 mt-0.5">${new Date(proj.updated_at).toLocaleString()}</div>
+        `;
+        item.onclick = () => {
+          currentProjectId = proj.id;
+          currentStatus = proj.status || "draft";
+          document.getElementById("siteTitle").value = proj.title;
+          document.getElementById("codeEditor").value = proj.html_code;
+          saveDraftToLocal(false);
+          updatePreviewAndStatus();
+        };
+        listEl.appendChild(item);
+      });
+    };
+
+    window.handleAuthClick = async () => {
+      if (currentUser) {
+        await supabase.auth.signOut();
+      } else {
+        const { error } = await supabase.auth.signInWithOAuth({
+          provider: "google",
+          options: { redirectTo: window.location.href }
+        });
+        if (error) alert("Google Login Error: " + error.message);
+      }
+    };
+
+    supabase.auth.onAuthStateChange(async (_event, session) => {
+      currentUser = session?.user || null;
+      const badge = document.getElementById("userBadge");
+      const authBtn = document.getElementById("authBtn");
+
+      if (currentUser) {
+        badge.textContent = currentUser.user_metadata?.full_name || currentUser.email || "Logged In";
+        authBtn.textContent = "Logout";
+        await refreshCloudProjects();
+        await syncNow(false);
+      } else {
+        badge.textContent = "Guest Mode";
+        authBtn.textContent = "Sign in with Google";
+        await refreshCloudProjects();
+      }
+    });
+
+    window.saveLocalPreferences = () => {
+      const prefs = {
+        mcpUrl: document.getElementById("mcpServerUrl").value.trim(),
+        mcpPluginSeo: document.getElementById("mcpPluginSeo").checked,
+        mcpPluginSections: document.getElementById("mcpPluginSections").checked,
+        mcpPluginContact: document.getElementById("mcpPluginContact").checked,
+        mcpPluginBridge: document.getElementById("mcpPluginBridge").checked
+      };
+      const existing = JSON.parse(localStorage.getItem(LOCAL_PREFS_KEY) || "{}");
+      localStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify({ ...existing, ...prefs }));
+    };
+
+    window.openSettings = () => {
+      const prefs = JSON.parse(localStorage.getItem(LOCAL_PREFS_KEY) || "{}");
+      document.getElementById("byokProvider").value = prefs.provider || "gemini";
+      document.getElementById("byokKey").value = prefs.apiKey || "";
+      document.getElementById("byokModel").value = prefs.model || "";
+      const m = document.getElementById("settingsModal");
+      m.classList.remove("hidden");
+      m.classList.add("flex");
+    };
+
+    window.closeSettings = () => {
+      const m = document.getElementById("settingsModal");
+      m.classList.add("hidden");
+      m.classList.remove("flex");
+    };
+
+    window.saveByokSettings = () => {
+      const existing = JSON.parse(localStorage.getItem(LOCAL_PREFS_KEY) || "{}");
+      const provider = document.getElementById("byokProvider").value;
+      const apiKey = document.getElementById("byokKey").value.trim();
+      const model = document.getElementById("byokModel").value.trim();
+      localStorage.setItem(LOCAL_PREFS_KEY, JSON.stringify({ ...existing, provider, apiKey, model }));
+      document.getElementById("byokBadge").textContent = apiKey ? `BYOK: ${provider}` : "Smart Local Engine";
+      window.closeSettings();
+    };
+
+    window.copyCode = () => {
+      navigator.clipboard.writeText(document.getElementById("codeEditor").value);
+    };
+
+    window.downloadCode = () => {
+      const blob = new Blob([document.getElementById("codeEditor").value], { type: "text/html" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = (document.getElementById("siteTitle").value.trim() || "website") + ".html";
+      a.click();
+    };
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") {
+        syncNow(false);
+      }
+    });
+
+    (function init() {
+      const prefs = JSON.parse(localStorage.getItem(LOCAL_PREFS_KEY) || "{}");
+      if (prefs.mcpUrl) document.getElementById("mcpServerUrl").value = prefs.mcpUrl;
+      if (prefs.mcpPluginSeo !== undefined) document.getElementById("mcpPluginSeo").checked = prefs.mcpPluginSeo;
+      if (prefs.mcpPluginSections !== undefined) document.getElementById("mcpPluginSections").checked = prefs.mcpPluginSections;
+      if (prefs.mcpPluginContact !== undefined) document.getElementById("mcpPluginContact").checked = prefs.mcpPluginContact;
+      if (prefs.mcpPluginBridge !== undefined) document.getElementById("mcpPluginBridge").checked = prefs.mcpPluginBridge;
+      if (prefs.apiKey) document.getElementById("byokBadge").textContent = `BYOK: ${prefs.provider || "gemini"}`;
+
+      const rawDraft = localStorage.getItem(LOCAL_DRAFT_KEY);
+      if (rawDraft) {
+        try {
+          const d = JSON.parse(rawDraft);
+          currentProjectId = d.id || currentProjectId;
+          currentStatus = d.status || "draft";
+          if (d.heroImage) heroImageUrl = d.heroImage;
+          document.getElementById("siteTitle").value = d.title || "Mera Naya Website Project";
+          document.getElementById("promptInput").value = d.prompt || "";
+          document.getElementById("codeEditor").value = d.htmlCode || buildHtmlTemplate(d.title || "Draft", d.prompt || "", heroImageUrl, currentStatus);
+          updatePreviewAndStatus();
+          return;
+        } catch {}
+      }
+
+      document.getElementById("codeEditor").value = buildHtmlTemplate("Mera Naya Website Project", "", heroImageUrl, "draft");
+      updatePreviewAndStatus();
+    })();
+  </script>
+</body>
+</html>
